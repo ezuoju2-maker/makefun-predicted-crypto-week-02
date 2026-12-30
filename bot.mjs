@@ -105,7 +105,7 @@ function equityOf(account) {
 }
 
 function positionQtyOf(positionsBody, symbol) {
-  const positions = positionsBody?.positions ?? positionsBody ?? [];
+  const positions = positionsBody?.items ?? positionsBody?.positions ?? positionsBody ?? [];
   if (Array.isArray(positions)) {
     const hit = positions.find((p) => String(p?.symbol ?? '').toUpperCase() === symbol);
     return num(hit?.qty ?? hit?.quantity ?? 0);
@@ -191,8 +191,9 @@ async function runCycle() {
       if (notional <= 0) continue;
       await sendOrder({ symbol, side: 'buy', notional: notional.toFixed(6) });
     } else if (targetNotional < currentNotional) {
-      const desiredQty = targetNotional / price;
-      const qty = Math.floor((desiredQty + 1e-9) * 1e6) / 1e6;
+      const qty = targetNotional === 0
+        ? Math.floor(currentQty * 1e6) / 1e6
+        : Math.floor((targetNotional / price + 1e-9) * 1e6) / 1e6;
       if (qty <= 0) continue;
       await sendOrder({ symbol, side: 'sell', qty: qty.toFixed(6) });
     }
